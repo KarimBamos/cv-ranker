@@ -1,0 +1,19 @@
+# Environnement & secrets
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Données candidates, logs & verrous locaux
+data/applications/
+data/archived_applications/
+data/.locks/
+data/projects.json
+data/job_profiles.json
+logs/
+
+# Cache & outils locaux
+.pytest_cache/
+.streamlit/secrets.toml
