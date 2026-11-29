@@ -47,12 +47,16 @@ ADMIN_LOCKOUT_SECONDS = int(os.getenv("ADMIN_LOCKOUT_SECONDS", "120"))
 
 
 def _load_avatar_data_uri() -> str:
-    """Charge la photo de profil depuis assets/ en Data URI Base64 (compatible local & Streamlit Cloud)."""
+    """Charge la photo de profil depuis assets/ ou la racine du dépôt (compatible local & Streamlit Cloud)."""
     for candidate in (
         Path("assets/profile.jpg"),
         Path("assets/profile.jpeg"),
         Path("assets/profile.png"),
         Path("assets/profile.webp"),
+        Path("profile.jpg"),
+        Path("profile.jpeg"),
+        Path("profile.png"),
+        Path("profile.webp"),
     ):
         if candidate.exists():
             ext = candidate.suffix.lower().lstrip(".")
