@@ -1,3 +1,4 @@
+import base64
 import csv
 import io
 import json
@@ -43,6 +44,200 @@ ARCHIVED_APPS_DIR.mkdir(parents=True, exist_ok=True)
 ADMIN_TTL_SECONDS = int(os.getenv("ADMIN_SESSION_TTL_MINUTES", "60")) * 60
 ADMIN_MAX_ATTEMPTS = int(os.getenv("ADMIN_MAX_ATTEMPTS", "5"))
 ADMIN_LOCKOUT_SECONDS = int(os.getenv("ADMIN_LOCKOUT_SECONDS", "120"))
+
+
+def _load_avatar_data_uri() -> str:
+    """Charge la photo de profil depuis assets/ en Data URI Base64 (compatible local & Streamlit Cloud)."""
+    for candidate in (
+        Path("assets/profile.jpg"),
+        Path("assets/profile.jpeg"),
+        Path("assets/profile.png"),
+        Path("assets/profile.webp"),
+    ):
+        if candidate.exists():
+            ext = candidate.suffix.lower().lstrip(".")
+            mime = "image/jpeg" if ext in {"jpg", "jpeg"} else f"image/{ext}"
+            b64 = base64.b64encode(candidate.read_bytes()).decode("ascii")
+            return f"data:{mime};base64,{b64}"
+    return ""
+
+
+def apply_pro_theme_and_fixed_topbar() -> None:
+    """Applique une palette sombre sobre et une barre supérieure fixe avec texte défilant en continu."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stHeader"] {
+            background: transparent !important;
+            height: 0px !important;
+        }
+        .block-container {
+            padding-top: 3.6rem !important;
+        }
+
+        /* Barre supérieure fixe en haut de l'écran */
+        .tf-fixed-topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            background: linear-gradient(90deg, #050a12 0%, #0a1628 50%, #050a12 100%);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 4px 16px rgba(2, 6, 23, 0.55);
+        }
+
+        /* Piste défilante continue sans coupure */
+        .tf-marquee-track {
+            display: flex;
+            width: max-content;
+            animation: tf-scroll-x 28s linear infinite;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            color: #bae6fd;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .tf-fixed-topbar:hover .tf-marquee-track {
+            animation-play-state: paused;
+        }
+        .tf-marquee-group {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .tf-marquee-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 28px;
+        }
+        .tf-topbar-bolt {
+            color: #38bdf8;
+        }
+        .tf-topbar-sep {
+            color: rgba(148, 163, 184, 0.45);
+        }
+
+        @keyframes tf-scroll-x {
+            0%   { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Bloc avatar & statut dans la barre latérale */
+        .tf-avatar-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 6px 0 14px 0;
+        }
+        .tf-avatar-ring {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            padding: 3px;
+            border: 3px solid #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.32);
+            background: #09111e;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tf-avatar-ring img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            border-radius: 50%;
+            display: block;
+        }
+        .tf-status-pill {
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #10b981;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .tf-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+        </style>
+
+        <div class="tf-fixed-topbar">
+            <div class="tf-marquee-track">
+                <div class="tf-marquee-group">
+                    <span class="tf-marquee-item">
+                        <span class="tf-topbar-bolt">⚡</span>
+                        <span>ENGINEERING Y. BAMOGO</span>
+                        <span class="tf-topbar-sep">•</span>
+                        <span>TALENTFLOW IA — SCORING PONDÉRÉ &amp; CLASSEMENT CANDIDATS</span>
+                        <span class="tf-topbar-sep">•</span>
+                        <span>ANCRAGE DES PREUVES &amp; SUPERVISION HUMAINE</span>
+                    </span>
+                </div>
+                <div class="tf-marquee-group" aria-hidden="true">
+                    <span class="tf-marquee-item">
+                        <span class="tf-topbar-bolt">⚡</span>
+                        <span>ENGINEERING Y. BAMOGO</span>
+                        <span class="tf-topbar-sep">•</span>
+                        <span>TALENTFLOW IA — SCORING PONDÉRÉ &amp; CLASSEMENT CANDIDATS</span>
+                        <span class="tf-topbar-sep">•</span>
+                        <span>ANCRAGE DES PREUVES &amp; SUPERVISION HUMAINE</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_sidebar_profile_header() -> None:
+    """Affiche l'avatar circulaire encadré et le badge actif en haut de la sidebar."""
+    avatar_uri = _load_avatar_data_uri()
+    if avatar_uri:
+        avatar_html = f'<div class="tf-avatar-ring"><img src="{avatar_uri}" alt="Profil" /></div>'
+    else:
+        avatar_html = (
+            '<div class="tf-avatar-ring" style="color:#10b981;font-weight:700;font-size:1.4rem;">'
+            "TF"
+            "</div>"
+        )
+
+    st.markdown(
+        f"""
+        <div class="tf-avatar-box">
+            {avatar_html}
+            <div style="margin-top:12px;font-weight:800;font-size:1.05rem;letter-spacing:0.06em;">
+                🏛️ TALENTFLOW IA
+            </div>
+            <div class="tf-status-pill">
+                <span class="tf-status-dot"></span>
+                SYSTÈME IA ACTIF
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def slugify_key(title: str) -> str:
@@ -553,6 +748,7 @@ def render_methodology_tab(
     )
 
 
+apply_pro_theme_and_fixed_topbar()
 _init_admin_auth_state()
 projects_all = get_all_projects()
 job_profiles = get_all_job_profiles()
@@ -563,12 +759,15 @@ if "confirm_purge_app_id" not in st.session_state:
     st.session_state["confirm_purge_app_id"] = None
 
 with st.sidebar:
-    st.title("🎯 TalentFlow IA")
+    render_sidebar_profile_header()
     st.caption("Plateforme de dépôt de CV & pré-sélection automatisée avec revue humaine.")
+    st.divider()
+    st.caption("NAVIGATION")
     espace = st.radio(
         "Espace actif",
         ["👤 Espace Candidat", "🛡️ Espace Administrateur"],
         index=0,
+        label_visibility="collapsed",
     )
     if espace == "🛡️ Espace Administrateur" and _is_admin_authenticated():
         if st.button("🔒 Verrouiller la session admin", use_container_width=True):
